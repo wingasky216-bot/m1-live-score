@@ -47,20 +47,32 @@ async function rpc(name,args={}) { const {data,error}=await db.rpc(name,args); i
 async function refreshParticipants(){
  participants=await rpc("get_m1_participants");
  $("participantCount").textContent=participants.length+"人";
- $("participants").innerHTML=participants.map(p=>'<div class="person"><span>'+escapeHtml(p.display_name)+(p.is_me?' <span class="pill">あなた</span>':'')+'</span><span class="row" style="flex:0;align-items:center"><span class="muted small">'+new Date(p.joined_at).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})+'</span>'+(p.is_me?'<button class="remove-me" id="leaveM1">退出・削除</button>':'')+'</span></div>').join("") || '<p class="muted">まだ参加者はいません。</p>';
+ $("participants").innerHTML=participants.map(p=>'<div class="person"><span>'+escapeHtml(p.display_name)+(p.is_me?' <span class="pill">あなた</span>':'')+'</span><span class="row" style="flex:0;align-items:center"><span class="muted small">'+new Date(p.joined_at).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})+'</span><button class="remove-me" data-delete-user="'+escapeHtml(p.user_id)+'">削除</button></span></div>').join("") || '<p class="muted">まだ参加者はいません。</p>';
 }
 
 $("participants").addEventListener("click",async e=>{
- if(e.target.id!=="leaveM1")return;
- if(!confirm("参加者一覧から自分を削除します。自分が提出した採点結果もすべて集計から削除されます。よろしいですか？"))return;
- e.target.disabled=true;
+ const button=e.target.closest("[data-delete-user]");
+ if(!button)return;
+ const target=participants.find(p=>p.user_id===button.dataset.deleteUser);
+ if(!target)return;
+ const own=!!target.is_me;
+ const prompt=own
+  ? "自分を参加者一覧から削除します。自分が提出した採点結果もすべて削除されます。よろしいですか？"
+  : "「"+target.display_name+"」を参加者一覧から削除します。この人が提出した採点結果もすべて削除されます。よろしいですか？";
+ if(!confirm(prompt))return;
+ button.disabled=true;
  try{
-  await rpc("leave_m1");
-  localStorage.removeItem("m1_display_name");
-  show("app",false);show("join",true);
-  $("displayName").value="";
-  message("参加者一覧から削除しました。再参加する場合は名前を入力してください。","success");
- }catch(err){e.target.disabled=false;message(err.message||"削除に失敗しました。","error");}
+  await rpc("delete_m1_participant",{p_user_id:target.user_id});
+  if(own){
+   localStorage.removeItem("m1_display_name");
+   show("app",false);show("join",true);
+   $("displayName").value="";
+   message("参加者一覧から削除しました。再参加する場合は名前を入力してください。","success");
+  }else{
+   message("参加者を削除しました。","success");
+   await refreshAll();
+  }
+ }catch(err){button.disabled=false;message(err.message||"削除に失敗しました。","error");}
 });
 async function loadRound(){
  contestants=await rpc("get_m1_contestants",{p_round:round});
