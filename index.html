@@ -84,8 +84,11 @@ async function loadRound(){
  $("roundStatus").textContent=done+"/"+contestants.length+"組 提出済み";
  $("scoreInputs").innerHTML=contestants.map(c=>{
   const isDone=submittedSlots[c.slot];
+  if(round==="final"){
+   return '<div class="contestant"><span>'+escapeHtml(c.name)+'</span><input type="number" inputmode="numeric" min="1" max="100" step="1" data-slot="'+c.slot+'" value="'+(myScores[c.slot]??"")+'" placeholder="1〜100" '+(isDone?'disabled':'')+'><span class="muted small">'+(isDone?'提出済み':'')+'</span></div>';
+  }
   return '<div class="contestant"><span>'+escapeHtml(c.name)+'</span><input type="number" inputmode="numeric" min="1" max="100" step="1" data-slot="'+c.slot+'" value="'+(myScores[c.slot]??"")+'" placeholder="1〜100" '+(isDone?'disabled':'')+'><button class="row-submit '+(isDone?'done':'')+'" data-submit-slot="'+c.slot+'" '+(isDone?'disabled':'')+'>'+(isDone?'提出済み':'提出')+'</button></div>';
- }).join("");
+ }).join("")+(round==="final"?'<div class="actions"><button id="submitFinalScores" '+(done===contestants.length?'disabled':'')+'>'+(done===contestants.length?'提出済み':'3組まとめて提出')+'</button></div>':'');
 }
 async function loadResults(){
  const data=await rpc("get_m1_results",{p_round:resultRound});
@@ -158,6 +161,22 @@ $("results").addEventListener("click",async e=>{
  try{await loadResults()}catch(err){message(err.message||"並べ替えに失敗しました。","error");}
 });
 $("scoreInputs").addEventListener("click",async e=>{
+ const finalButton=e.target.closest("#submitFinalScores");
+ if(finalButton){
+  const inputs=[...$("scoreInputs").querySelectorAll("input[data-slot]")];
+  const scores=inputs.map(input=>({slot:Number(input.dataset.slot),score:Number(input.value)}));
+  if(scores.length!==3||scores.some(x=>!Number.isInteger(x.score)||x.score<1||x.score>100)){
+   message("決勝3組すべてに1〜100の整数を入力してください。","error");return;
+  }
+  if(!confirm("決勝3組の点数をまとめて提出します。提出後は変更できません。よろしいですか？"))return;
+  finalButton.disabled=true;
+  try{
+   await rpc("submit_m1_round_scores",{p_round:"final",p_scores:scores});
+   message("決勝3組の点数をまとめて提出しました。","success");
+   await loadRound();await loadResults();
+  }catch(err){finalButton.disabled=false;message(err.message||"提出に失敗しました。","error");}
+  return;
+ }
  const button=e.target.closest("[data-submit-slot]");
  if(!button)return;
  const slot=Number(button.dataset.submitSlot);
