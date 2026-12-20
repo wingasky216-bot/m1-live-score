@@ -95,8 +95,10 @@ async function loadResults(){
  const judgeTotals=data.results.map(r=>judges.reduce((sum,j)=>sum+(r.judge_scores&&r.judge_scores[j]!=null?Number(r.judge_scores[j]):0),0));
  const rankOf=(values,index)=>values[index]===0&&data.results[index].scores.length===0&&judges.length===0?'—':String(1+values.filter(v=>v>values[index]).length);
  const head='<thead><tr><th>出場者</th><th>参加者合計順位</th><th>審査員合計順位</th><th>参加者平均</th>'+people.map(p=>'<th>'+escapeHtml(p.display_name)+'</th>').join("")+judges.map(j=>'<th>'+escapeHtml(j)+'</th>').join("")+(judges.length?'<th>審査員合計</th>':'')+'</tr></thead>';
+ const personalScores=Object.fromEntries(people.map(p=>[p.user_id,data.results.map(r=>{const s=r.scores.find(x=>x.user_id===p.user_id);return s?Number(s.score):null;})]));
+ const personalRank=(userId,index,score)=>{const vals=personalScores[userId].filter(v=>v!==null);return 1+vals.filter(v=>v>score).length;};
  const body=data.results.map((r,i)=>{
-  const participantCells=people.map(p=>{const s=r.scores.find(x=>x.user_id===p.user_id);return '<td>'+(s?Number(s.score)+'点':'—')+'</td>';}).join("");
+  const participantCells=people.map(p=>{const s=r.scores.find(x=>x.user_id===p.user_id);if(!s)return '<td>—</td>';const score=Number(s.score);return '<td>'+score+'点 ('+personalRank(p.user_id,i,score)+'位)</td>';}).join("");
   const judgeValues=judges.map(j=>r.judge_scores&&r.judge_scores[j]!=null?Number(r.judge_scores[j]):null);
   const judgeCells=judgeValues.map(v=>'<td>'+(v===null?'—':v+'点')+'</td>').join("");
   const hasJudgeScore=judgeValues.some(v=>v!==null);
@@ -106,7 +108,7 @@ async function loadResults(){
   const judgeRank=hasJudgeScore?rankOf(judgeTotals,i)+'位':'—';
   return '<tr><td><strong>'+escapeHtml(r.contestant)+'</strong></td><td class="sum">'+participantRank+'</td><td class="sum">'+judgeRank+'</td><td class="sum">'+average+'</td>'+participantCells+judgeCells+(judges.length?'<td class="sum">'+judgeTotal+'</td>':'')+'</tr>';
  }).join("");
- $("results").innerHTML='<div class="table-wrap"><table class="score-table">'+head+'<tbody>'+body+'</tbody></table></div>'+(resultRound==="final"?'<p class="table-note">決勝の最終決戦は点数採点ではなく、審査員の投票で決まります。</p>':'<p class="table-note">横にスクロールすると、参加者全員とテレビ審査員の点数を確認できます。未提出・未発表の点数は「—」で表示します。</p>');
+ $("results").innerHTML='<div class="table-wrap"><table class="score-table">'+head+'<tbody>'+body+'</tbody></table></div>'+(resultRound==="final"?'<p class="table-note">決勝の最終決戦は点数採点ではなく、審査員の投票で決まります。</p>':'<p class="table-note">参加者の点数の括弧内は、その参加者自身が採点した全出場者の中での順位です。同点は同順位です。横にスクロールすると全員の点数を確認できます。</p>');
 }
 async function refreshAll(){await refreshParticipants();await loadRound();await loadResults();}
 async function init(){
