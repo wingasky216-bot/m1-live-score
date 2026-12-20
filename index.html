@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>M-1 観客採点</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d31;--panel2:#1c2942;--text:#f5f7fb;--muted:#a8b3c7;--accent:#f5bd4f;--line:#2b3852;--ok:#3cc98b;--danger:#ff7d7d}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101a31,var(--bg) 340px);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+main{width:min(760px,100%);margin:auto;padding:22px 16px 48px}.brand{font-size:12px;letter-spacing:.18em;color:var(--accent);font-weight:800}.hero{margin:10px 0 22px}.hero h1{font-size:30px;margin:4px 0}.hero p{color:var(--muted);margin:6px 0}
+.card{background:rgba(21,29,49,.96);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 12px 30px #0002}
+h2{font-size:18px;margin:0 0 14px}.muted{color:var(--muted)}.small{font-size:12px}.hidden{display:none!important}
+input,button{font:inherit}input[type=text],input[type=number]{width:100%;border:1px solid #43516b;background:#0d1527;color:var(--text);border-radius:12px;padding:13px;font-size:16px;min-width:0}
+button{border:0;border-radius:12px;padding:13px 16px;background:var(--accent);color:#171717;font-weight:800;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.danger{background:#4b2029;color:#ffdede}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.tabs{display:flex;gap:8px;margin:12px 0}.tabs button{flex:1}.tabs button.active{background:var(--accent);color:#171717}.pill{display:inline-block;padding:5px 9px;border-radius:99px;background:#293750;color:#dbe5f7;font-size:12px}
+.list{display:grid;gap:8px}.person{padding:10px 12px;background:#10192b;border-radius:10px;display:flex;justify-content:space-between}.contestant{display:grid;grid-template-columns:1fr 105px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.contestant:last-child{border:0}.contestant input{text-align:center}
+.notice{padding:12px;border-radius:12px;background:#332b19;color:#ffe2a1;margin:12px 0;font-size:14px}.success{background:#123528;color:#aaf0d0}.error{background:#48232a;color:#ffd0d0}.actions{display:flex;gap:10px;margin-top:14px}.actions button{flex:1}.result{border-bottom:1px solid var(--line);padding:14px 0}.result:last-child{border:0}.scoreline{display:flex;justify-content:space-between;gap:8px;padding:5px 0;color:var(--muted)}.avg{font-size:22px;font-weight:900;color:var(--accent)}
+#status{margin:10px 0}.foot{color:var(--muted);font-size:12px;text-align:center;margin-top:26px}
+@media(max-width:420px){main{padding:18px 12px 36px}.hero h1{font-size:26px}.card{padding:15px}.contestant{grid-template-columns:1fr 92px}}
+</style>
+</head>
+<body><main>
+<div class="brand">LIVE AUDIENCE SCORE</div>
+<header class="hero"><h1>M-1 観客採点</h1><p>みんなの点数をリアルタイムで集計します。</p></header>
+<div id="status" aria-live="polite"></div>
+<section id="join" class="card hidden"><h2>参加登録</h2><p class="muted">表示する名前を入力してください（1〜20文字）。</p><form id="joinForm"><input id="displayName" type="text" maxlength="20" placeholder="例：たろう" required><div class="actions"><button type="submit">参加する</button></div></form></section>
+<section id="app" class="hidden">
+<div class="card"><div class="row"><div><h2 style="margin-bottom:4px">参加者</h2><div class="muted small">参加登録済みの視聴者</div></div><span class="pill" id="participantCount">0人</span></div><div id="participants" class="list" style="margin-top:12px"></div></div>
+<div class="card"><h2>採点</h2><div class="tabs"><button class="active" data-round="pre">予選（10組）</button><button class="secondary" data-round="final">決勝（3組）</button></div><div id="roundStatus" class="muted small"></div><div id="scoreInputs"></div><div class="actions"><button id="submitScores">確認して提出</button></div><p class="muted small">各出場者を1〜100点で採点してください。提出後の変更はできません。</p></div>
+<div class="card"><h2>集計結果</h2><div class="tabs"><button class="active" data-result="pre">予選結果</button><button class="secondary" data-result="final">決勝結果</button></div><div id="results"></div></div>
+</section>
+<div class="foot">M-1 観客採点アプリ</div>
+</main>
+<script>
+(() => {
+const SUPABASE_URL = "https://ydjpyjbndhnbjrvjwmba.supabase.co";
+const SUPABASE_KEY = "sb_publishable_ilF14oQbaOyQSfftE2QxTA_3JXzG26f";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let round = "pre", resultRound = "pre", contestants = [], participants = [], submitted = false, myScores = {};
+const $ = id => document.getElementById(id);
+const show = (id,on=true) => $(id).classList.toggle("hidden",!on);
+function message(text,type="") { $("status").innerHTML = text ? '<div class="notice '+type+'">'+escapeHtml(text)+'</div>' : ""; }
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function rpc(name,args={}) { const {data,error}=await db.rpc(name,args); if(error) throw error; return data; }
+async function refreshParticipants(){
+ participants=await rpc("get_m1_participants");
+ $("participantCount").textContent=participants.length+"人";
+ $("participants").innerHTML=participants.map(p=>'<div class="person"><span>'+escapeHtml(p.display_name)+'</span><span class="muted small">'+new Date(p.joined_at).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})+'</span></div>').join("") || '<p class="muted">まだ参加者はいません。</p>';
+}
+async function loadRound(){
+ contestants=await rpc("get_m1_contestants",{p_round:round});
+ const mine=await rpc("get_my_m1_scores",{p_round:round});
+ myScores={}; mine.forEach(x=>myScores[x.slot]=x.score);
+ const sub=await db.from("m1_submissions").select("round").eq("round",round).maybeSingle();
+ // The table is intentionally not readable from the browser; submission state is inferred from submit RPC result in session.
+ submitted=sessionStorage.getItem("submitted_"+round)==="1";
+ $("roundStatus").textContent=submitted?"このラウンドは提出済みです。":"全出場者の点数を入力してください。";
+ $("scoreInputs").innerHTML=contestants.map(c=>'<label class="contestant"><span>'+escapeHtml(c.name)+'</span><input type="number" inputmode="numeric" min="1" max="100" step="1" data-slot="'+c.slot+'" value="'+(myScores[c.slot]??"")+'" placeholder="1〜100" '+(submitted?'disabled':'')+'></label>').join("");
+ $("submitScores").disabled=submitted;
+}
+async function loadResults(){
+ const data=await rpc("get_m1_results",{p_round:resultRound});
+ if(!data.published){$("results").innerHTML='<div class="notice">結果はまだ非公開です。<br>'+data.submitted_count+' / '+data.participant_count+' 人が提出済みです。全員の提出後に自動公開されます。</div>';return;}
+ $("results").innerHTML=data.results.map(r=>'<div class="result"><div class="row"><strong>'+escapeHtml(r.contestant)+'</strong><span class="avg">'+Number(r.average).toFixed(1)+'点</span></div>'+r.scores.map(s=>'<div class="scoreline"><span>'+escapeHtml(s.display_name)+'</span><strong>'+s.score+'点</strong></div>').join("")+'</div>').join("");
+}
+async function refreshAll(){await refreshParticipants();await loadRound();await loadResults();}
+async function init(){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){const {error}=await db.auth.signInAnonymously();if(error)throw error;}
+ const {data:{user}}=await db.auth.getUser();
+ const {data:profile,error}=await db.from("m1_participants").select("display_name").eq("user_id",user.id).maybeSingle();
+ // Participant table is protected; join RPC is used to establish membership, name is held locally after registration.
+ const savedName=localStorage.getItem("m1_display_name");
+ if(savedName){await rpc("join_m1",{p_display_name:savedName});show("join",false);show("app",true);await refreshAll();}
+ else {show("join",true);show("app",false);}
+}
+$("joinForm").addEventListener("submit",async e=>{e.preventDefault();const name=$("displayName").value.trim();if(!name)return;try{await rpc("join_m1",{p_display_name:name});localStorage.setItem("m1_display_name",name);show("join",false);show("app",true);message("");await refreshAll();}catch(err){message(err.message||"参加登録に失敗しました。","error");}});
+document.querySelectorAll("[data-round]").forEach(b=>b.addEventListener("click",async()=>{round=b.dataset.round;document.querySelectorAll("[data-round]").forEach(x=>{x.classList.toggle("active",x===b);x.classList.toggle("secondary",x!==b)});try{await loadRound();}catch(e){message(e.message,"error")}}));
+document.querySelectorAll("[data-result]").forEach(b=>b.addEventListener("click",async()=>{resultRound=b.dataset.result;document.querySelectorAll("[data-result]").forEach(x=>{x.classList.toggle("active",x===b);x.classList.toggle("secondary",x!==b)});try{await loadResults()}catch(e){message(e.message,"error")}}));
+$("submitScores").addEventListener("click",async()=>{
+ const inputs=[...$("scoreInputs").querySelectorAll("input")];
+ const scores=inputs.map(i=>({slot:Number(i.dataset.slot),score:Number(i.value)}));
+ if(scores.some(x=>!Number.isInteger(x.score)||x.score<1||x.score>100)){message("すべての出場者に1〜100点を入力してください。","error");return;}
+ const label=round==="pre"?"予選":"決勝";
+ if(!confirm(label+"の点数を提出します。提出後は変更できません。よろしいですか？"))return;
+ $("submitScores").disabled=true;
+ try{await rpc("save_m1_scores",{p_round:round,p_scores:scores});await rpc("submit_m1_round",{p_round:round});sessionStorage.setItem("submitted_"+round,"1");message("提出しました。全員の提出後に結果が自動公開されます。","success");await refreshAll();}
+ catch(e){$("submitScores").disabled=false;message(e.message||"提出に失敗しました。","error");}
+});
+init().catch(e=>message(e.message||"初期化に失敗しました。","error"));
+setInterval(()=>{if(!$("app").classList.contains("hidden")){refreshParticipants().catch(()=>{});loadResults().catch(()=>{});}},10000);
+})();
+</script></body></html>
