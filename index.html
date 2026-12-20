@@ -128,12 +128,12 @@ async function loadResults(){
   const r=x.r,i=x.i;
   const cells=[];
   cells.push('<td><strong>'+escapeHtml(r.contestant)+'</strong></td>');
-  cells.push('<td class="sum">'+(r.scores.length?x.participantTotal+'点 ('+rankOf(participantTotals,i)+'位)':'—')+'</td>');
-  cells.push('<td class="sum">'+(x.judgeTotal===null?'—':x.judgeTotal+'点 ('+rankOf(judgeTotals,i)+'位)')+'</td>');
-  cells.push('<td class="sum">'+(r.average==null?'—':Number(r.average).toFixed(1)+'点')+'</td>');
+  cells.push('<td class="sum">'+(r.scores.length?x.participantTotal+' ('+rankOf(participantTotals,i)+')':'—')+'</td>');
+  cells.push('<td class="sum">'+(x.judgeTotal===null?'—':x.judgeTotal+' ('+rankOf(judgeTotals,i)+')')+'</td>');
+  cells.push('<td class="sum">'+(r.average==null?'—':Number(r.average).toFixed(1))+'</td>');
   people.forEach(p=>{const s=r.scores.find(y=>y.user_id===p.user_id);if(!s){cells.push('<td>—</td>');return;}const score=Number(s.score);cells.push('<td>'+score+'点 ('+personalRank(p.user_id,i,score)+'位)</td>');});
-  x.judgeValues.forEach(v=>cells.push('<td>'+(v===null?'—':v+'点')+'</td>'));
-  if(judges.length)cells.push('<td class="sum">'+(x.judgeTotal===null?'—':x.judgeTotal+'点')+'</td>');
+  x.judgeValues.forEach(v=>cells.push('<td>'+(v===null?'—':v)+'</td>'));
+  if(judges.length)cells.push('<td class="sum">'+(x.judgeTotal===null?'—':x.judgeTotal)+'</td>');
   return '<tr>'+cells.join("")+'</tr>';
  }).join("");
  $("results").innerHTML='<div class="table-wrap"><table class="score-table">'+head+'<tbody>'+body+'</tbody></table></div>'+(resultRound==="final"?'<p class="table-note">決勝の最終決戦は点数採点ではなく、審査員の投票で決まります。</p>':'<p class="table-note">参加者の点数の括弧内は、その参加者自身が採点した全出場者の中での順位です。同点は同順位です。列名を押すと昇順・降順を切り替えられます。横にスクロールすると全員の点数を確認できます。</p>');
