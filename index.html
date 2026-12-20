@@ -16,7 +16,7 @@ input,button{font:inherit}input[type=text],input[type=number]{width:100%;border:
 button{border:0;border-radius:12px;padding:13px 16px;background:var(--accent);color:#171717;font-weight:800;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.danger{background:#4b2029;color:#ffdede}
 .row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.tabs{display:flex;gap:8px;margin:12px 0}.tabs button{flex:1}.tabs button.active{background:var(--accent);color:#171717}.pill{display:inline-block;padding:5px 9px;border-radius:99px;background:#293750;color:#dbe5f7;font-size:12px}
 .list{display:grid;gap:8px}.person{padding:10px 12px;background:#10192b;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}.remove-me{padding:7px 10px;font-size:12px;background:#4b2029;color:#ffdede;white-space:nowrap}.contestant{display:grid;grid-template-columns:minmax(0,1fr) 88px 76px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.contestant:last-child{border:0}.contestant input{text-align:center}.row-submit{padding:10px 8px;font-size:12px;white-space:nowrap}.row-submit.done{background:#173d32;color:#aaf0d0;border:1px solid #27634e}
-.notice{padding:12px;border-radius:12px;background:#332b19;color:#ffe2a1;margin:12px 0;font-size:14px}.success{background:#123528;color:#aaf0d0}.error{background:#48232a;color:#ffd0d0}.actions{display:flex;gap:10px;margin-top:14px}.actions button{flex:1}.result{border-bottom:1px solid var(--line);padding:14px 0}.result:last-child{border:0}.scoreline{display:flex;justify-content:space-between;gap:8px;padding:5px 0;color:var(--muted)}.avg{font-size:22px;font-weight:900;color:var(--accent)}.table-wrap{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:10px}.score-table{border-collapse:separate;border-spacing:0;min-width:max-content;font-size:12px;white-space:nowrap}.score-table th,.score-table td{padding:9px 10px;text-align:right;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}.score-table th{background:#202d45;color:#f5f7fb;position:sticky;top:0}.score-table th:first-child,.score-table td:first-child{text-align:left;position:sticky;left:0;background:#172238;z-index:1}.score-table th:first-child{z-index:2}.score-table .sum{font-weight:900;color:var(--accent)}.table-note{margin:10px 0 0;color:var(--muted);font-size:12px}
+.notice{padding:12px;border-radius:12px;background:#332b19;color:#ffe2a1;margin:12px 0;font-size:14px}.success{background:#123528;color:#aaf0d0}.error{background:#48232a;color:#ffd0d0}.actions{display:flex;gap:10px;margin-top:14px}.actions button{flex:1}.result{border-bottom:1px solid var(--line);padding:14px 0}.result:last-child{border:0}.scoreline{display:flex;justify-content:space-between;gap:8px;padding:5px 0;color:var(--muted)}.avg{font-size:22px;font-weight:900;color:var(--accent)}.table-wrap{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:10px}.score-table{border-collapse:separate;border-spacing:0;min-width:max-content;font-size:12px;white-space:nowrap}.score-table th,.score-table td{padding:9px 10px;text-align:right;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}.score-table th{background:#202d45;color:#f5f7fb;position:sticky;top:0}.score-table th:first-child,.score-table td:first-child{text-align:left;position:sticky;left:0;background:#172238;z-index:1}.score-table th:first-child{z-index:2}.score-table .sum{font-weight:900;color:var(--accent)}.score-table .sort-head{background:transparent;color:inherit;border:0;border-radius:0;padding:2px 0;font:inherit;font-weight:800;white-space:nowrap;cursor:pointer}.score-table .sort-head:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.table-note{margin:10px 0 0;color:var(--muted);font-size:12px}
 #status{margin:10px 0}.foot{color:var(--muted);font-size:12px;text-align:center;margin-top:26px}
 @media(max-width:420px){main{padding:18px 12px 36px}.hero h1{font-size:26px}.card{padding:15px}.contestant{grid-template-columns:minmax(0,1fr) 76px 68px;gap:6px}.row-submit{padding:10px 5px}}
 </style>
@@ -39,6 +39,7 @@ const SUPABASE_URL = "https://ydjpyjbndhnbjrvjwmba.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ilF14oQbaOyQSfftE2QxTA_3JXzG26f";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let round = "pre", resultRound = "pre", contestants = [], participants = [], submitted = false, myScores = {};
+let resultSort = {key:null, direction:1};
 const $ = id => document.getElementById(id);
 const show = (id,on=true) => $(id).classList.toggle("hidden",!on);
 function message(text,type="") { $("status").innerHTML = text ? '<div class="notice '+type+'">'+escapeHtml(text)+'</div>' : ""; }
@@ -91,24 +92,51 @@ async function loadResults(){
  if(!data.published){$("results").innerHTML='<div class="notice">結果はまだ非公開です。<br>'+data.submitted_count+' / '+data.participant_count+' 人が提出済みです。全員の提出後に自動公開されます。</div>';return;}
  const people=data.participants||[];
  const judges=data.judges||[];
- const participantTotals=data.results.map(r=>r.scores.reduce((sum,s)=>sum+Number(s.score||0),0));
- const judgeTotals=data.results.map(r=>judges.reduce((sum,j)=>sum+(r.judge_scores&&r.judge_scores[j]!=null?Number(r.judge_scores[j]):0),0));
- const rankOf=(values,index)=>values[index]===0&&data.results[index].scores.length===0&&judges.length===0?'—':String(1+values.filter(v=>v>values[index]).length);
- const head='<thead><tr><th>出場者</th><th>参加者合計順位</th><th>審査員合計順位</th><th>参加者平均</th>'+people.map(p=>'<th>'+escapeHtml(p.display_name)+'</th>').join("")+judges.map(j=>'<th>'+escapeHtml(j)+'</th>').join("")+(judges.length?'<th>審査員合計</th>':'')+'</tr></thead>';
- const personalScores=Object.fromEntries(people.map(p=>[p.user_id,data.results.map(r=>{const s=r.scores.find(x=>x.user_id===p.user_id);return s?Number(s.score):null;})]));
- const personalRank=(userId,index,score)=>{const vals=personalScores[userId].filter(v=>v!==null);return 1+vals.filter(v=>v>score).length;};
- const body=data.results.map((r,i)=>{
-  const participantCells=people.map(p=>{const s=r.scores.find(x=>x.user_id===p.user_id);if(!s)return '<td>—</td>';const score=Number(s.score);return '<td>'+score+'点 ('+personalRank(p.user_id,i,score)+'位)</td>';}).join("");
+ const rows=data.results.map((r,i)=>{
+  const participantTotal=r.scores.reduce((sum,s)=>sum+Number(s.score||0),0);
   const judgeValues=judges.map(j=>r.judge_scores&&r.judge_scores[j]!=null?Number(r.judge_scores[j]):null);
-  const judgeCells=judgeValues.map(v=>'<td>'+(v===null?'—':v+'点')+'</td>').join("");
   const hasJudgeScore=judgeValues.some(v=>v!==null);
-  const judgeTotal=hasJudgeScore?judgeValues.reduce((a,v)=>a+(v||0),0)+'点':'—';
-  const average=r.average==null?'—':Number(r.average).toFixed(1)+'点';
-  const participantRank=r.scores.length?rankOf(participantTotals,i)+'位':'—';
-  const judgeRank=hasJudgeScore?rankOf(judgeTotals,i)+'位':'—';
-  return '<tr><td><strong>'+escapeHtml(r.contestant)+'</strong></td><td class="sum">'+participantRank+'</td><td class="sum">'+judgeRank+'</td><td class="sum">'+average+'</td>'+participantCells+judgeCells+(judges.length?'<td class="sum">'+judgeTotal+'</td>':'')+'</tr>';
+  const judgeTotal=hasJudgeScore?judgeValues.reduce((sum,v)=>sum+(v||0),0):null;
+  return {r,i,participantTotal,judgeValues,hasJudgeScore,judgeTotal};
+ });
+ const participantTotals=rows.map(x=>x.participantTotal);
+ const judgeTotals=rows.map(x=>x.judgeTotal||0);
+ const rankOf=(values,index)=>String(1+values.filter(v=>v>values[index]).length);
+ const personalScores=Object.fromEntries(people.map(p=>[p.user_id,rows.map(x=>{const s=x.r.scores.find(y=>y.user_id===p.user_id);return s?Number(s.score):null;})]));
+ const personalRank=(userId,index,score)=>{const vals=personalScores[userId].filter(v=>v!==null);return 1+vals.filter(v=>v>score).length;};
+ const columns=[
+  {key:"contestant",label:"出場者",value:x=>x.r.contestant},
+  {key:"participantRank",label:"参加者合計順位",value:x=>x.r.scores.length?Number(rankOf(participantTotals,x.i)):null},
+  {key:"judgeRank",label:"審査員合計順位",value:x=>x.hasJudgeScore?Number(rankOf(judgeTotals,x.i)):null},
+  {key:"average",label:"参加者平均",value:x=>x.r.average==null?null:Number(x.r.average)}
+ ];
+ people.forEach(p=>columns.push({key:"person:"+p.user_id,label:p.display_name,value:x=>{const s=x.r.scores.find(y=>y.user_id===p.user_id);return s?Number(s.score):null;}}));
+ judges.forEach(j=>columns.push({key:"judge:"+j,label:j,value:x=>x.r.judge_scores&&x.r.judge_scores[j]!=null?Number(x.r.judge_scores[j]):null}));
+ if(judges.length)columns.push({key:"judgeTotal",label:"審査員合計",value:x=>x.judgeTotal});
+ if(resultSort.key&&!columns.some(c=>c.key===resultSort.key))resultSort={key:null,direction:1};
+ const activeColumn=columns.find(c=>c.key===resultSort.key);
+ const sortedRows=[...rows];
+ if(activeColumn)sortedRows.sort((a,b)=>{
+  const av=activeColumn.value(a),bv=activeColumn.value(b);
+  if(av==null&&bv==null)return a.i-b.i;
+  if(av==null)return 1;if(bv==null)return -1;
+  const cmp=typeof av==="number"&&typeof bv==="number"?av-bv:String(av).localeCompare(String(bv),"ja");
+  return cmp*resultSort.direction;
+ });
+ const head='<thead><tr>'+columns.map(col=>'<th><button type="button" class="sort-head" data-sort-key="'+escapeHtml(col.key)+'">'+escapeHtml(col.label)+(resultSort.key===col.key?(resultSort.direction===1?' ▲':' ▼'):' ↕')+'</button></th>').join("")+'</tr></thead>';
+ const body=sortedRows.map(x=>{
+  const r=x.r,i=x.i;
+  const cells=[];
+  cells.push('<td><strong>'+escapeHtml(r.contestant)+'</strong></td>');
+  cells.push('<td class="sum">'+(r.scores.length?rankOf(participantTotals,i)+'位':'—')+'</td>');
+  cells.push('<td class="sum">'+(x.hasJudgeScore?rankOf(judgeTotals,i)+'位':'—')+'</td>');
+  cells.push('<td class="sum">'+(r.average==null?'—':Number(r.average).toFixed(1)+'点')+'</td>');
+  people.forEach(p=>{const s=r.scores.find(y=>y.user_id===p.user_id);if(!s){cells.push('<td>—</td>');return;}const score=Number(s.score);cells.push('<td>'+score+'点 ('+personalRank(p.user_id,i,score)+'位)</td>');});
+  x.judgeValues.forEach(v=>cells.push('<td>'+(v===null?'—':v+'点')+'</td>'));
+  if(judges.length)cells.push('<td class="sum">'+(x.judgeTotal===null?'—':x.judgeTotal+'点')+'</td>');
+  return '<tr>'+cells.join("")+'</tr>';
  }).join("");
- $("results").innerHTML='<div class="table-wrap"><table class="score-table">'+head+'<tbody>'+body+'</tbody></table></div>'+(resultRound==="final"?'<p class="table-note">決勝の最終決戦は点数採点ではなく、審査員の投票で決まります。</p>':'<p class="table-note">参加者の点数の括弧内は、その参加者自身が採点した全出場者の中での順位です。同点は同順位です。横にスクロールすると全員の点数を確認できます。</p>');
+ $("results").innerHTML='<div class="table-wrap"><table class="score-table">'+head+'<tbody>'+body+'</tbody></table></div>'+(resultRound==="final"?'<p class="table-note">決勝の最終決戦は点数採点ではなく、審査員の投票で決まります。</p>':'<p class="table-note">参加者の点数の括弧内は、その参加者自身が採点した全出場者の中での順位です。同点は同順位です。列名を押すと昇順・降順を切り替えられます。横にスクロールすると全員の点数を確認できます。</p>');
 }
 async function refreshAll(){await refreshParticipants();await loadRound();await loadResults();}
 async function init(){
@@ -121,6 +149,14 @@ async function init(){
 $("joinForm").addEventListener("submit",async e=>{e.preventDefault();const name=$("displayName").value.trim();if(!name)return;try{await rpc("join_m1",{p_display_name:name});localStorage.setItem("m1_display_name",name);show("join",false);show("app",true);message("");await refreshAll();}catch(err){message(err.message||"参加登録に失敗しました。","error");}});
 document.querySelectorAll("[data-round]").forEach(b=>b.addEventListener("click",async()=>{round=b.dataset.round;document.querySelectorAll("[data-round]").forEach(x=>{x.classList.toggle("active",x===b);x.classList.toggle("secondary",x!==b)});try{await loadRound();}catch(e){message(e.message,"error")}}));
 document.querySelectorAll("[data-result]").forEach(b=>b.addEventListener("click",async()=>{resultRound=b.dataset.result;document.querySelectorAll("[data-result]").forEach(x=>{x.classList.toggle("active",x===b);x.classList.toggle("secondary",x!==b)});try{await loadResults()}catch(e){message(e.message,"error")}}));
+$("results").addEventListener("click",async e=>{
+ const button=e.target.closest("[data-sort-key]");
+ if(!button)return;
+ const key=button.dataset.sortKey;
+ if(resultSort.key===key)resultSort.direction*=-1;
+ else resultSort={key,direction:1};
+ try{await loadResults()}catch(err){message(err.message||"並べ替えに失敗しました。","error");}
+});
 $("scoreInputs").addEventListener("click",async e=>{
  const button=e.target.closest("[data-submit-slot]");
  if(!button)return;
