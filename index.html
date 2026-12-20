@@ -111,7 +111,6 @@ async function loadResults(){
   {key:"contestant",label:"出場者",value:x=>x.r.contestant},
   {key:"participantTotal",label:"参加者合計",value:x=>x.r.scores.length?x.participantTotal:null},
   {key:"judgeTotal",label:"審査員合計",value:x=>x.judgeTotal},
-  {key:"average",label:"参加者平均",value:x=>x.r.average==null?null:Number(x.r.average)}
  ];
  people.forEach(p=>columns.push({key:"person:"+p.user_id,label:p.display_name,value:x=>{const s=x.r.scores.find(y=>y.user_id===p.user_id);return s?Number(s.score):null;}}));
  judges.forEach(j=>columns.push({key:"judge:"+j,label:j,value:x=>x.r.judge_scores&&x.r.judge_scores[j]!=null?Number(x.r.judge_scores[j]):null}));
@@ -133,7 +132,6 @@ async function loadResults(){
   cells.push('<td><strong>'+escapeHtml(r.contestant)+'</strong></td>');
   cells.push('<td class="sum">'+(r.scores.length?x.participantTotal+' ('+rankOf(participantTotals,i)+')':'—')+'</td>');
   cells.push('<td class="sum">'+(x.judgeTotal===null?'—':x.judgeTotal+' ('+rankOf(judgeTotals,i)+')')+'</td>');
-  cells.push('<td class="sum">'+(r.average==null?'—':Number(r.average).toFixed(1))+'</td>');
   people.forEach(p=>{const s=r.scores.find(y=>y.user_id===p.user_id);if(!s){cells.push('<td>—</td>');return;}const score=Number(s.score);cells.push('<td>'+score+' ('+personalRank(p.user_id,i,score)+')</td>');});
   x.judgeValues.forEach(v=>cells.push('<td>'+(v===null?'—':v)+'</td>'));
   if(judges.length)cells.push('<td class="sum">'+(x.judgeTotal===null?'—':x.judgeTotal)+'</td>');
