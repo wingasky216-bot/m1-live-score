@@ -16,7 +16,7 @@ input,button{font:inherit}input[type=text],input[type=number]{width:100%;border:
 button{border:0;border-radius:12px;padding:13px 16px;background:var(--accent);color:#171717;font-weight:800;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.danger{background:#4b2029;color:#ffdede}
 .row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.tabs{display:flex;gap:8px;margin:12px 0}.tabs button{flex:1}.tabs button.active{background:var(--accent);color:#171717}.pill{display:inline-block;padding:5px 9px;border-radius:99px;background:#293750;color:#dbe5f7;font-size:12px}
 .list{display:grid;gap:8px}.person{padding:10px 12px;background:#10192b;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}.remove-me{padding:7px 10px;font-size:12px;background:#4b2029;color:#ffdede;white-space:nowrap}.contestant{display:grid;grid-template-columns:1fr 105px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.contestant:last-child{border:0}.contestant input{text-align:center}
-.notice{padding:12px;border-radius:12px;background:#332b19;color:#ffe2a1;margin:12px 0;font-size:14px}.success{background:#123528;color:#aaf0d0}.error{background:#48232a;color:#ffd0d0}.actions{display:flex;gap:10px;margin-top:14px}.actions button{flex:1}.result{border-bottom:1px solid var(--line);padding:14px 0}.result:last-child{border:0}.scoreline{display:flex;justify-content:space-between;gap:8px;padding:5px 0;color:var(--muted)}.avg{font-size:22px;font-weight:900;color:var(--accent)}
+.notice{padding:12px;border-radius:12px;background:#332b19;color:#ffe2a1;margin:12px 0;font-size:14px}.success{background:#123528;color:#aaf0d0}.error{background:#48232a;color:#ffd0d0}.actions{display:flex;gap:10px;margin-top:14px}.actions button{flex:1}.result{border-bottom:1px solid var(--line);padding:14px 0}.result:last-child{border:0}.scoreline{display:flex;justify-content:space-between;gap:8px;padding:5px 0;color:var(--muted)}.avg{font-size:22px;font-weight:900;color:var(--accent)}.table-wrap{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:10px}.score-table{border-collapse:separate;border-spacing:0;min-width:max-content;font-size:12px;white-space:nowrap}.score-table th,.score-table td{padding:9px 10px;text-align:right;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}.score-table th{background:#202d45;color:#f5f7fb;position:sticky;top:0}.score-table th:first-child,.score-table td:first-child{text-align:left;position:sticky;left:0;background:#172238;z-index:1}.score-table th:first-child{z-index:2}.score-table .sum{font-weight:900;color:var(--accent)}.table-note{margin:10px 0 0;color:var(--muted);font-size:12px}
 #status{margin:10px 0}.foot{color:var(--muted);font-size:12px;text-align:center;margin-top:26px}
 @media(max-width:420px){main{padding:18px 12px 36px}.hero h1{font-size:26px}.card{padding:15px}.contestant{grid-template-columns:1fr 92px}}
 </style>
@@ -87,7 +87,18 @@ async function loadRound(){
 async function loadResults(){
  const data=await rpc("get_m1_results",{p_round:resultRound});
  if(!data.published){$("results").innerHTML='<div class="notice">結果はまだ非公開です。<br>'+data.submitted_count+' / '+data.participant_count+' 人が提出済みです。全員の提出後に自動公開されます。</div>';return;}
- $("results").innerHTML=data.results.map(r=>'<div class="result"><div class="row"><strong>'+escapeHtml(r.contestant)+'</strong><span class="avg">'+Number(r.average).toFixed(1)+'点</span></div>'+r.scores.map(s=>'<div class="scoreline"><span>'+escapeHtml(s.display_name)+'</span><strong>'+s.score+'点</strong></div>').join("")+'</div>').join("");
+ const people=data.participants||[];
+ const judges=data.judges||[];
+ const head='<thead><tr><th>出場者</th><th>参加者平均</th>'+people.map(p=>'<th>'+escapeHtml(p.display_name)+'</th>').join("")+judges.map(j=>'<th>'+escapeHtml(j)+'</th>').join("")+(judges.length?'<th>審査員合計</th>':'')+'</tr></thead>';
+ const body=data.results.map(r=>{
+  const participantCells=people.map(p=>{const s=r.scores.find(x=>x.user_id===p.user_id);return '<td>'+(s?Number(s.score)+'点':'—')+'</td>';}).join("");
+  const judgeValues=judges.map(j=>r.judge_scores&&r.judge_scores[j]!=null?Number(r.judge_scores[j]):null);
+  const judgeCells=judgeValues.map(v=>'<td>'+(v===null?'—':v+'点')+'</td>').join("");
+  const judgeTotal=judgeValues.some(v=>v!==null)?judgeValues.reduce((a,v)=>a+(v||0),0)+'点':'—';
+  const average=r.average==null?'—':Number(r.average).toFixed(1)+'点';
+  return '<tr><td><strong>'+escapeHtml(r.contestant)+'</strong></td><td class="sum">'+average+'</td>'+participantCells+judgeCells+(judges.length?'<td class="sum">'+judgeTotal+'</td>':'')+'</tr>';
+ }).join("");
+ $("results").innerHTML='<div class="table-wrap"><table class="score-table">'+head+'<tbody>'+body+'</tbody></table></div>'+(resultRound==="final"?'<p class="table-note">決勝の最終決戦は点数採点ではなく、審査員の投票で決まります。</p>':'<p class="table-note">横にスクロールすると、参加者全員とテレビ審査員の点数を確認できます。未提出・未発表の点数は「—」で表示します。</p>');
 }
 async function refreshAll(){await refreshParticipants();await loadRound();await loadResults();}
 async function init(){
