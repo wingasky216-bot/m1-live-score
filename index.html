@@ -110,11 +110,12 @@ async function loadResults(){
  const columns=[
   {key:"contestant",label:"出場者",value:x=>x.r.contestant},
   {key:"participantTotal",label:"参加者合計",value:x=>x.r.scores.length?x.participantTotal:null},
-  {key:"judgeTotal",label:"審査員合計",value:x=>x.judgeTotal},
  ];
  people.forEach(p=>columns.push({key:"person:"+p.user_id,label:p.display_name,value:x=>{const s=x.r.scores.find(y=>y.user_id===p.user_id);return s?Number(s.score):null;}}));
- judges.forEach(j=>columns.push({key:"judge:"+j,label:j,value:x=>x.r.judge_scores&&x.r.judge_scores[j]!=null?Number(x.r.judge_scores[j]):null}));
- if(judges.length)columns.push({key:"judgeTotal",label:"審査員合計",value:x=>x.judgeTotal});
+ if(resultRound!=="final"){
+  columns.push({key:"judgeTotal",label:"審査員合計",value:x=>x.judgeTotal});
+  judges.forEach(j=>columns.push({key:"judge:"+j,label:j,value:x=>x.r.judge_scores&&x.r.judge_scores[j]!=null?Number(x.r.judge_scores[j]):null}));
+ }
  if(resultSort.key&&!columns.some(c=>c.key===resultSort.key))resultSort={key:null,direction:1};
  const activeColumn=columns.find(c=>c.key===resultSort.key);
  const sortedRows=[...rows];
@@ -131,10 +132,11 @@ async function loadResults(){
   const cells=[];
   cells.push('<td><strong>'+escapeHtml(r.contestant)+'</strong></td>');
   cells.push('<td class="sum">'+(r.scores.length?x.participantTotal+' ('+rankOf(participantTotals,i)+')':'—')+'</td>');
-  cells.push('<td class="sum">'+(x.judgeTotal===null?'—':x.judgeTotal+' ('+rankOf(judgeTotals,i)+')')+'</td>');
   people.forEach(p=>{const s=r.scores.find(y=>y.user_id===p.user_id);if(!s){cells.push('<td>—</td>');return;}const score=Number(s.score);cells.push('<td>'+score+' ('+personalRank(p.user_id,i,score)+')</td>');});
-  x.judgeValues.forEach(v=>cells.push('<td>'+(v===null?'—':v)+'</td>'));
-  if(judges.length)cells.push('<td class="sum">'+(x.judgeTotal===null?'—':x.judgeTotal)+'</td>');
+  if(resultRound!=="final"){
+   cells.push('<td class="sum">'+(x.judgeTotal===null?'—':x.judgeTotal+' ('+rankOf(judgeTotals,i)+')')+'</td>');
+   x.judgeValues.forEach(v=>cells.push('<td>'+(v===null?'—':v)+'</td>'));
+  }
   return '<tr>'+cells.join("")+'</tr>';
  }).join("");
  $("results").innerHTML='<div class="table-wrap"><table class="score-table">'+head+'<tbody>'+body+'</tbody></table></div>'+(resultRound==="final"?'<p class="table-note">決勝の最終決戦は点数採点ではなく、審査員の投票で決まります。</p>':'<p class="table-note">参加者の点数の括弧内は、その参加者自身が採点した全出場者の中での順位です。同点は同順位です。列名を押すと昇順・降順を切り替えられます。横にスクロールすると全員の点数を確認できます。</p>');
