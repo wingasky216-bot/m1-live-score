@@ -53,9 +53,8 @@ async function loadRound(){
  contestants=await rpc("get_m1_contestants",{p_round:round});
  const mine=await rpc("get_my_m1_scores",{p_round:round});
  myScores={}; mine.forEach(x=>myScores[x.slot]=x.score);
- const sub=await db.from("m1_submissions").select("round").eq("round",round).maybeSingle();
- // The table is intentionally not readable from the browser; submission state is inferred from submit RPC result in session.
- submitted=sessionStorage.getItem("submitted_"+round)==="1";
+ const state=await rpc("get_my_m1_status",{p_round:round});
+ submitted=!!state.submitted;
  $("roundStatus").textContent=submitted?"このラウンドは提出済みです。":"全出場者の点数を入力してください。";
  $("scoreInputs").innerHTML=contestants.map(c=>'<label class="contestant"><span>'+escapeHtml(c.name)+'</span><input type="number" inputmode="numeric" min="1" max="100" step="1" data-slot="'+c.slot+'" value="'+(myScores[c.slot]??"")+'" placeholder="1〜100" '+(submitted?'disabled':'')+'></label>').join("");
  $("submitScores").disabled=submitted;
@@ -69,9 +68,6 @@ async function refreshAll(){await refreshParticipants();await loadRound();await 
 async function init(){
  const {data:{session}}=await db.auth.getSession();
  if(!session){const {error}=await db.auth.signInAnonymously();if(error)throw error;}
- const {data:{user}}=await db.auth.getUser();
- const {data:profile,error}=await db.from("m1_participants").select("display_name").eq("user_id",user.id).maybeSingle();
- // Participant table is protected; join RPC is used to establish membership, name is held locally after registration.
  const savedName=localStorage.getItem("m1_display_name");
  if(savedName){await rpc("join_m1",{p_display_name:savedName});show("join",false);show("app",true);await refreshAll();}
  else {show("join",true);show("app",false);}
@@ -86,7 +82,7 @@ $("submitScores").addEventListener("click",async()=>{
  const label=round==="pre"?"予選":"決勝";
  if(!confirm(label+"の点数を提出します。提出後は変更できません。よろしいですか？"))return;
  $("submitScores").disabled=true;
- try{await rpc("save_m1_scores",{p_round:round,p_scores:scores});await rpc("submit_m1_round",{p_round:round});sessionStorage.setItem("submitted_"+round,"1");message("提出しました。全員の提出後に結果が自動公開されます。","success");await refreshAll();}
+ try{await rpc("save_m1_scores",{p_round:round,p_scores:scores});await rpc("submit_m1_round",{p_round:round});message("提出しました。全員の提出後に結果が自動公開されます。","success");await refreshAll();}
  catch(e){$("submitScores").disabled=false;message(e.message||"提出に失敗しました。","error");}
 });
 init().catch(e=>message(e.message||"初期化に失敗しました。","error"));
