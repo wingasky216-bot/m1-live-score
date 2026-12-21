@@ -16,7 +16,7 @@ input,button{font:inherit}input[type=text],input[type=number]{width:100%;border:
 button{border:0;border-radius:12px;padding:13px 16px;background:var(--accent);color:#171717;font-weight:800;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.danger{background:#4b2029;color:#ffdede}
 .row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.tabs{display:flex;gap:8px;margin:12px 0}.tabs button{flex:1}.tabs button.active{background:var(--accent);color:#171717}.pill{display:inline-block;padding:5px 9px;border-radius:99px;background:#293750;color:#dbe5f7;font-size:12px}
 .list{display:grid;gap:8px}.person{padding:10px 12px;background:#10192b;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}.remove-me{padding:7px 10px;font-size:12px;background:#4b2029;color:#ffdede;white-space:nowrap}.contestant{display:grid;grid-template-columns:minmax(0,1fr) 88px 76px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.contestant:last-child{border:0}.contestant input{text-align:center}.row-submit{padding:10px 8px;font-size:12px;white-space:nowrap}.row-submit.done{background:#173d32;color:#aaf0d0;border:1px solid #27634e}
-.notice{padding:12px;border-radius:12px;background:#332b19;color:#ffe2a1;margin:12px 0;font-size:14px}.success{background:#123528;color:#aaf0d0}.error{background:#48232a;color:#ffd0d0}.actions{display:flex;gap:10px;margin-top:14px}.actions button{flex:1}.result{border-bottom:1px solid var(--line);padding:14px 0}.result:last-child{border:0}.scoreline{display:flex;justify-content:space-between;gap:8px;padding:5px 0;color:var(--muted)}.avg{font-size:22px;font-weight:900;color:var(--accent)}.table-wrap{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:10px}.score-table{border-collapse:separate;border-spacing:0;min-width:100%;width:max-content;table-layout:fixed;font-size:12px;white-space:normal}.score-table th,.score-table td{padding:7px 5px;text-align:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line);max-width:76px;min-width:52px;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.25}.score-table th:first-child,.score-table td:first-child{min-width:90px;max-width:110px}.score-table th:nth-child(2),.score-table th:nth-child(3){min-width:76px;max-width:82px}.score-table td:nth-child(2),.score-table td:nth-child(3){min-width:76px;max-width:82px}.score-table th{background:#202d45;color:#f5f7fb;position:sticky;top:0;width:5em;min-width:5em;max-width:5em}.score-table th:first-child,.score-table td:first-child{text-align:left;position:sticky;left:0;background:#172238;z-index:1}.score-table th:first-child{z-index:2}.score-table .sum{font-weight:900;color:var(--accent)}.score-table .sort-head{display:block;width:100%;max-width:5em;background:transparent;color:inherit;border:0;border-radius:0;padding:2px 0;font:inherit;font-weight:800;white-space:normal;overflow-wrap:anywhere;cursor:pointer}.score-table .sort-head:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.table-note{margin:10px 0 0;color:var(--muted);font-size:12px}
+.notice{padding:12px;border-radius:12px;background:#332b19;color:#ffe2a1;margin:12px 0;font-size:14px}.success{background:#123528;color:#aaf0d0}.error{background:#48232a;color:#ffd0d0}.actions{display:flex;gap:10px;margin-top:14px}.actions button{flex:1}.result{border-bottom:1px solid var(--line);padding:14px 0}.result:last-child{border:0}.scoreline{display:flex;justify-content:space-between;gap:8px;padding:5px 0;color:var(--muted)}.avg{font-size:22px;font-weight:900;color:var(--accent)}.table-wrap{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:10px}.score-table{border-collapse:separate;border-spacing:0;min-width:100%;width:max-content;table-layout:fixed;font-size:12px;white-space:normal}.score-table th,.score-table td{padding:7px 5px;text-align:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line);max-width:76px;min-width:52px;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.25}.score-table th:first-child,.score-table td:first-child{min-width:90px;max-width:110px}.score-table th{background:#202d45;color:#f5f7fb;position:sticky;top:0;width:5em;min-width:5em;max-width:5em}.score-table th:first-child,.score-table td:first-child{text-align:left;position:sticky;left:0;background:#172238;z-index:1}.score-table th:first-child{z-index:2}.score-table .sum{font-weight:900;color:var(--accent)}.score-table .sort-head{display:block;width:100%;max-width:5em;background:transparent;color:inherit;border:0;border-radius:0;padding:2px 0;font:inherit;font-weight:800;white-space:normal;overflow-wrap:anywhere;cursor:pointer}.score-table .sort-head:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.table-note{margin:10px 0 0;color:var(--muted);font-size:12px}
 #status{margin:10px 0}.foot{color:var(--muted);font-size:12px;text-align:center;margin-top:26px}
 @media(max-width:420px){main{padding:18px 12px 36px}.hero h1{font-size:26px}.card{padding:15px}.contestant{grid-template-columns:minmax(0,1fr) 76px 68px;gap:6px}.row-submit{padding:10px 5px}}
 </style>
@@ -29,7 +29,7 @@ button{border:0;border-radius:12px;padding:13px 16px;background:var(--accent);co
 <section id="app" class="hidden">
 <div class="card"><div class="row"><div><h2 style="margin-bottom:4px">参加者</h2><div class="muted small">参加登録済みの視聴者</div></div><span class="pill" id="participantCount">0人</span></div><div id="participants" class="list" style="margin-top:12px"></div></div>
 <div class="card"><h2>採点</h2><div class="tabs"><button class="active" data-round="pre">予選（10組）</button><button class="secondary" data-round="final">決勝（3組）</button></div><div id="roundStatus" class="muted small"></div><div id="scoreInputs"></div><p class="muted small">各出場者の行の右側にある「提出」ボタンで、1組ずつ提出できます。提出後の変更はできません。</p></div>
-<div class="card"><h2>集計結果</h2><div class="tabs"><button class="active" data-result="pre">予選結果</button><button class="secondary" data-result="final">決勝結果</button></div><div id="results"></div></div>
+<div class="card"><h2>集計結果</h2><div class="tabs"><button class="active" data-result="pre">予選結果</button><button class="secondary" data-result="final">決勝結果</button><button class="secondary" data-result="analysis">傾向分析</button></div><div id="results"></div></div>
 </section>
 <div class="foot">M-1 観客採点アプリ</div>
 </main>
@@ -38,7 +38,7 @@ button{border:0;border-radius:12px;padding:13px 16px;background:var(--accent);co
 const SUPABASE_URL = "https://ydjpyjbndhnbjrvjwmba.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ilF14oQbaOyQSfftE2QxTA_3JXzG26f";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-let round = "pre", resultRound = "pre", contestants = [], participants = [], submitted = false, myScores = {};
+let round = "pre", resultRound = "pre", resultView = "pre", contestants = [], participants = [], submitted = false, myScores = {};
 let resultSort = {key:null, direction:1};
 const $ = id => document.getElementById(id);
 const show = (id,on=true) => $(id).classList.toggle("hidden",!on);
@@ -135,11 +135,39 @@ async function loadResults(){
   people.forEach(p=>{const s=r.scores.find(y=>y.user_id===p.user_id);if(!s){cells.push('<td>—</td>');return;}const score=Number(s.score);cells.push('<td>'+score+' ('+personalRank(p.user_id,i,score)+')</td>');});
   if(resultRound!=="final"){
    cells.push('<td class="sum">'+(x.judgeTotal===null?'—':x.judgeTotal+' ('+rankOf(judgeTotals,i)+')')+'</td>');
-   x.judgeValues.forEach(v=>cells.push('<td>'+(v===null?'—':v)+'</td>'));
+   judges.forEach(j=>{
+    const v=x.r.judge_scores&&x.r.judge_scores[j]!=null?Number(x.r.judge_scores[j]):null;
+    const values=rows.map(y=>y.r.judge_scores&&y.r.judge_scores[j]!=null?Number(y.r.judge_scores[j]):null).filter(v=>v!==null);
+    const rank=v===null?null:1+values.filter(n=>n>v).length;
+    cells.push('<td>'+(v===null?'—':v+' ('+rank+')')+'</td>');
+   });
   }
   return '<tr>'+cells.join("")+'</tr>';
  }).join("");
- $("results").innerHTML='<div class="table-wrap"><table class="score-table">'+head+'<tbody>'+body+'</tbody></table></div>'+(resultRound==="final"?'<p class="table-note">決勝の最終決戦は点数採点ではなく、審査員の投票で決まります。</p>':'<p class="table-note">参加者の点数の括弧内は、その参加者自身が採点した全出場者の中での順位です。同点は同順位です。列名を押すと昇順・降順を切り替えられます。横にスクロールすると全員の点数を確認できます。</p>');
+ if(resultView==="analysis"){
+  if(resultRound==="final"){
+   $("results").innerHTML='<div class="notice">決勝は審査員の数値採点がないため、審査員との点数比較はできません。決勝の審査員投票は別途集計します。</div>';
+   return;
+  }
+  const analysis=rows.map(x=>{
+   const vals=people.map(p=>{const s=x.r.scores.find(y=>y.user_id===p.user_id);return s?Number(s.score):null;}).filter(v=>v!==null);
+   const jvals=x.judgeValues.filter(v=>v!==null);
+   const pAvg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
+   const jAvg=jvals.length?jvals.reduce((a,b)=>a+b,0)/jvals.length:null;
+   const pRange=vals.length?Math.max(...vals)-Math.min(...vals):null;
+   const diff=pAvg!==null&&jAvg!==null?pAvg-jAvg:null;
+   let comment="比較できる点数が不足しています。";
+   if(diff!==null){
+    const gap=Math.abs(diff);
+    comment=gap<1?"参加者と審査員の評価はほぼ一致しています。":diff>0?"参加者の評価が審査員より高めです。":"審査員の評価が参加者より高めです。";
+    if(pRange!==null)comment+=" 参加者間の点差は"+pRange+"点で、"+(pRange>=5?"評価が大きく分かれています。":pRange>=3?"ある程度のばらつきがあります。":"比較的まとまっています。");
+   }
+   return {name:x.r.contestant,pAvg,jAvg,diff,pRange,comment};
+  });
+  $("results").innerHTML=analysis.map(a=>'<div class="result"><h3 style="margin:0 0 8px">'+escapeHtml(a.name)+'</h3><div class="scoreline"><span>参加者平均</span><strong>'+(a.pAvg===null?'—':a.pAvg.toFixed(1))+'</strong></div><div class="scoreline"><span>審査員平均</span><strong>'+(a.jAvg===null?'—':a.jAvg.toFixed(1))+'</strong></div><div class="scoreline"><span>平均点差（参加者−審査員）</span><strong>'+(a.diff===null?'—':(a.diff>0?'+':'')+a.diff.toFixed(1))+'</strong></div><div class="scoreline"><span>参加者間の点差</span><strong>'+(a.pRange===null?'—':a.pRange)+'</strong></div><p class="table-note">'+escapeHtml(a.comment)+'</p></div>').join('');
+  return;
+ }
+ $("results").innerHTML='<div class="table-wrap"><table class="score-table">'+head+'<tbody>'+body+'</tbody></table></div>'+(resultRound==="final"?'<p class="table-note">決勝の最終決戦は点数採点ではなく、審査員の投票で決まります。</p>':'<p class="table-note">参加者・審査員の点数の括弧内は、それぞれの採点者が全出場者につけた点数の中での順位です。同点は同順位です。列名を押すと昇順・降順を切り替えられます。</p>');
 }
 async function refreshAll(){await refreshParticipants();await loadRound();await loadResults();}
 async function init(){
@@ -151,7 +179,12 @@ async function init(){
 }
 $("joinForm").addEventListener("submit",async e=>{e.preventDefault();const name=$("displayName").value.trim();if(!name)return;try{await rpc("join_m1",{p_display_name:name});localStorage.setItem("m1_display_name",name);show("join",false);show("app",true);message("");await refreshAll();}catch(err){message(err.message||"参加登録に失敗しました。","error");}});
 document.querySelectorAll("[data-round]").forEach(b=>b.addEventListener("click",async()=>{round=b.dataset.round;document.querySelectorAll("[data-round]").forEach(x=>{x.classList.toggle("active",x===b);x.classList.toggle("secondary",x!==b)});try{await loadRound();}catch(e){message(e.message,"error")}}));
-document.querySelectorAll("[data-result]").forEach(b=>b.addEventListener("click",async()=>{resultRound=b.dataset.result;document.querySelectorAll("[data-result]").forEach(x=>{x.classList.toggle("active",x===b);x.classList.toggle("secondary",x!==b)});try{await loadResults()}catch(e){message(e.message,"error")}}));
+document.querySelectorAll("[data-result]").forEach(b=>b.addEventListener("click",async()=>{
+ resultView=b.dataset.result;
+ if(resultView!=="analysis")resultRound=resultView;
+ document.querySelectorAll("[data-result]").forEach(x=>{x.classList.toggle("active",x===b);x.classList.toggle("secondary",x!==b)});
+ try{await loadResults()}catch(e){message(e.message,"error")}
+}));
 $("results").addEventListener("click",async e=>{
  const button=e.target.closest("[data-sort-key]");
  if(!button)return;
