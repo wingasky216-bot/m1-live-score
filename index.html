@@ -149,7 +149,28 @@ async function loadResults(){
    $("results").innerHTML='<div class="notice">決勝は審査員の数値採点がないため、審査員との点数比較はできません。決勝の審査員投票は別途集計します。</div>';
    return;
   }
-  const analysis=rows.map(x=>{
+  // 参加者全体の順位と各審査員の順位の近さを、全出場者を対象にSpearman順位相関で比較
+  const averageRanks = values => values.map(v => {
+   if(v===null||v===undefined)return null;
+   const tied=values.filter(n=>n!==null&&n!==undefined&&n===v).length;
+   const higher=values.filter(n=>n!==null&&n!==undefined&&n>v).length;
+   return 1+higher+(tied-1)/2;
+  });
+  const pearson = (a,b) => {
+   const pairs=a.map((v,i)=>({x:v,y:b[i]})).filter(p=>p.x!==null&&p.y!==null);
+   if(pairs.length<3)return null;
+   const mx=pairs.reduce((s,p)=>s+p.x,0)/pairs.length, my=pairs.reduce((s,p)=>s+p.y,0)/pairs.length;
+   const numerator=pairs.reduce((s,p)=>s+(p.x-mx)*(p.y-my),0);
+   const dx=Math.sqrt(pairs.reduce((s,p)=>s+(p.x-mx)**2,0)), dy=Math.sqrt(pairs.reduce((s,p)=>s+(p.y-my)**2,0));
+   return dx&&dy?numerator/(dx*dy):null;
+  };
+  const audienceAverages=rows.map(x=>x.r.scores.length?x.r.scores.reduce((s,v)=>s+Number(v.score),0)/x.r.scores.length:null);
+  const audienceRanks=averageRanks(audienceAverages);
+  const judgeSimilarity=judges.map(j=>{
+   const scores=rows.map(x=>x.r.judge_scores&&x.r.judge_scores[j]!=null?Number(x.r.judge_scores[j]):null);
+   return {name:j,ranks:averageRanks(scores),correlation:pearson(audienceRanks,averageRanks(scores))};
+  }).filter(j=>j.correlation!==null).sort((a,b)=>b.correlation-a.correlation);
+  const analysis=rows.map((x,index)=>{
    const vals=people.map(p=>{const s=x.r.scores.find(y=>y.user_id===p.user_id);return s?Number(s.score):null;}).filter(v=>v!==null);
    const jvals=x.judgeValues.filter(v=>v!==null);
    const pAvg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
@@ -162,9 +183,15 @@ async function loadResults(){
     comment=gap<1?"参加者と審査員の評価はほぼ一致しています。":diff>0?"参加者の評価が審査員より高めです。":"審査員の評価が参加者より高めです。";
     if(pRange!==null)comment+=" 参加者間の点差は"+pRange+"点で、"+(pRange>=5?"評価が大きく分かれています。":pRange>=3?"ある程度のばらつきがあります。":"比較的まとまっています。");
    }
-   return {name:x.r.contestant,pAvg,jAvg,diff,pRange,comment};
+   const audienceRank=audienceRanks[index];
+   const similar=judgeSimilarity.slice(0,2).map(j=>({name:j.name,rank:j.ranks[index],correlation:j.correlation})).filter(j=>j.rank!==null);
+   const similarityComment=similar.length?similar.map(j=>{
+    const strength=j.correlation>=0.7?"順位傾向がかなり近い":j.correlation>=0.4?"順位傾向に一定の近さがある":"順位傾向の近さは限定的";
+    return j.name+"（全体相関 "+(j.correlation>0?"+":"")+j.correlation.toFixed(2)+"、この組の順位 "+j.rank+"）は"+strength+"審査員です。";
+   }).join(" "):"審査員の順位データが不足しているため比較できません。";
+   return {name:x.r.contestant,pAvg,jAvg,diff,pRange,comment,audienceRank,similarityComment,similar};
   });
-  $("results").innerHTML=analysis.map(a=>'<div class="result"><h3 style="margin:0 0 8px">'+escapeHtml(a.name)+'</h3><div class="scoreline"><span>参加者平均</span><strong>'+(a.pAvg===null?'—':a.pAvg.toFixed(1))+'</strong></div><div class="scoreline"><span>審査員平均</span><strong>'+(a.jAvg===null?'—':a.jAvg.toFixed(1))+'</strong></div><div class="scoreline"><span>平均点差（参加者−審査員）</span><strong>'+(a.diff===null?'—':(a.diff>0?'+':'')+a.diff.toFixed(1))+'</strong></div><div class="scoreline"><span>参加者間の点差</span><strong>'+(a.pRange===null?'—':a.pRange)+'</strong></div><p class="table-note">'+escapeHtml(a.comment)+'</p></div>').join('');
+  $("results").innerHTML=analysis.map(a=>'<div class="result"><h3 style="margin:0 0 8px">'+escapeHtml(a.name)+'</h3><div class="scoreline"><span>参加者平均</span><strong>'+(a.pAvg===null?'—':a.pAvg.toFixed(1))+'</strong></div><div class="scoreline"><span>審査員平均</span><strong>'+(a.jAvg===null?'—':a.jAvg.toFixed(1))+'</strong></div><div class="scoreline"><span>平均点差（参加者−審査員）</span><strong>'+(a.diff===null?'—':(a.diff>0?'+':'')+a.diff.toFixed(1))+'</strong></div><div class="scoreline"><span>参加者間の点差</span><strong>'+(a.pRange===null?'—':a.pRange)+'</strong></div><div class="scoreline"><span>参加者全体の順位</span><strong>'+(a.audienceRank===null?'—':a.audienceRank)+'</strong></div><p class="table-note"><strong>順位傾向が近い審査員</strong><br>'+escapeHtml(a.similarityComment)+'</p><p class="table-note">'+escapeHtml(a.comment)+'</p></div>').join('');
   return;
  }
  $("results").innerHTML='<div class="table-wrap"><table class="score-table">'+head+'<tbody>'+body+'</tbody></table></div>'+(resultRound==="final"?'<p class="table-note">決勝の最終決戦は点数採点ではなく、審査員の投票で決まります。</p>':'<p class="table-note">参加者・審査員の点数の括弧内は、それぞれの採点者が全出場者につけた点数の中での順位です。同点は同順位です。列名を押すと昇順・降順を切り替えられます。</p>');
